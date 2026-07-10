@@ -9,22 +9,19 @@ function App() {
 
     const resetTimer = useCallback(() => {
         if (!token) return;
-        
+
         const autoLockStr = localStorage.getItem('autoLock') || '15';
         if (autoLockStr === 'never') return;
 
         const minutes = parseInt(autoLockStr, 10);
         if (isNaN(minutes)) return;
 
-        if (window.inactivityTimer) {
-            clearTimeout(window.inactivityTimer);
-        }
+        if (window.inactivityTimer) clearTimeout(window.inactivityTimer);
 
         const ms = minutes * 60 * 1000;
         window.autoLockExpiry = Date.now() + ms;
 
         window.inactivityTimer = setTimeout(() => {
-            console.log('Auto-locking due to inactivity...');
             handleLogout();
         }, ms);
     }, [token, handleLogout]);
@@ -42,18 +39,20 @@ function App() {
                 window.removeEventListener('keydown', resetTimer);
                 window.removeEventListener('scroll', resetTimer);
                 window.removeEventListener('click', resetTimer);
-                if (window.inactivityTimer) {
-                    clearTimeout(window.inactivityTimer);
-                }
+                if (window.inactivityTimer) clearTimeout(window.inactivityTimer);
             };
         }
     }, [token, resetTimer]);
 
-    return (
-        <div className="app-container">
-            {token ? <Vault /> : <Auth />}
-        </div>
-    );
+    if (!token) {
+        return (
+            <div className="auth-shell">
+                <Auth />
+            </div>
+        );
+    }
+
+    return <Vault />;
 }
 
 export default App;

@@ -1,19 +1,38 @@
-:root {
-  --bg-primary: #0A0A0B;
-  --bg-secondary: #161618;
-  --bg-tertiary: #202024;
-  --accent: #89d0d7;
-  --accent-hover: #6eb7c0;
-  --accent-glow: rgba(137, 208, 215, 0.4);
-  --text-primary: #f5f5f6;
-  --text-secondary: #a0a0a5;
-  --border: #2e2e34;
-  --danger: #ff4d4d;
-  --warning: #ffb84d;
-  --success: #4dff88;
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
+:root {
+  --bg-primary: #0b0d0f;
+  --bg-sidebar: #101317;
+  --bg-card: #15181c;
+  --bg-hover: #1c2024;
+  --bg-input: #1a1e22;
+
+  --accent: #5eead4;
+  --accent-hover: #45d6bd;
+  --accent-soft: rgba(94, 234, 212, 0.12);
+  --accent-border: rgba(94, 234, 212, 0.35);
+
+  --text-primary: #edf1f2;
+  --text-secondary: #8b93a0;
+  --text-tertiary: #5c636e;
+
+  --border: #23272b;
+  --border-strong: #2f353a;
+
+  --danger: #ff6b6b;
+  --danger-soft: rgba(255, 107, 107, 0.12);
+  --warning: #ffc168;
+  --warning-soft: rgba(255, 193, 104, 0.12);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.12);
+
+  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: ui-monospace, 'Fira Code', monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
 }
 
 body {
@@ -33,18 +52,24 @@ input, button, select {
   font-family: inherit;
 }
 
-/* Scrollbar styling */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: var(--bg-tertiary);
+  background: var(--border-strong);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--border);
+  background: var(--text-tertiary);
 }

@@ -20,8 +20,7 @@ export async function register(username, passwordHashB64, saltB64) {
 export async function getSalt(username) {
     const res = await fetch(`${API_URL}/salt?username=${encodeURIComponent(username)}`);
     if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || "Usuario no encontrado");
+        throw new Error("Usuario o contraseña incorrectos");
     }
     return (await res.json()).salt;
 }

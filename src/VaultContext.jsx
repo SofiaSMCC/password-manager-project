@@ -60,6 +60,10 @@ export function VaultProvider({ children }) {
         setEntries([]);
     }
 
+    function clearError() {
+        setError(null);
+    }
+
     async function saveVault(newEntries) {
         const { blob_cifrado, nonce } = await encryptBlob(secretKey, newEntries);
         await api.putBlob(token, blob_cifrado, nonce);
@@ -84,7 +88,7 @@ export function VaultProvider({ children }) {
     return (
         <VaultContext.Provider value={{
             token, username, entries, loading, error,
-            handleRegister, handleLogin, handleLogout,
+            handleRegister, handleLogin, handleLogout, clearError,
             addEntry, editEntry, deleteEntry
         }}>
             {children}
