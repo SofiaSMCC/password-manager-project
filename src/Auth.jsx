@@ -1,65 +1,32 @@
 import { useState, useMemo } from 'react';
 import { useVault } from './VaultContext';
-
-const EyeIcon = ({ closed }) => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        {closed ? (
-            <>
-                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                <line x1="1" y1="1" x2="23" y2="23"></line>
-            </>
-        ) : (
-            <>
-                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                <circle cx="12" cy="12" r="3"></circle>
-            </>
-        )}
-    </svg>
-);
-const LockIcon = () => (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="3" y="11" width="18" height="11" rx="2"></rect>
-        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
-    </svg>
-);
-const CheckIcon = () => (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <polyline points="20 6 9 17 4 12"></polyline>
-    </svg>
-);
-const DotIcon = () => (
-    <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor"><circle cx="4" cy="4" r="4" /></svg>
-);
-
-const REQUIREMENTS = [
-    { id: 'len', label: 'Al menos 12 caracteres', test: (p) => p.length >= 12 },
-    { id: 'upper', label: 'Una letra mayúscula', test: (p) => /[A-Z]/.test(p) },
-    { id: 'lower', label: 'Una letra minúscula', test: (p) => /[a-z]/.test(p) },
-    { id: 'number', label: 'Un número', test: (p) => /[0-9]/.test(p) },
-    { id: 'symbol', label: 'Un símbolo (!@#$…)', test: (p) => /[^A-Za-z0-9]/.test(p) },
-];
+import { TextField, CodeInput } from './fields';
+import { APP_NAME } from './config';
+import { REQUIREMENTS, countMet } from './passwordRules';
+import { LockIcon, CheckIcon, AlertIcon, ShieldCheckIcon } from './icons';
 
 export default function Auth() {
-    const { handleLogin, handleRegister, loading, error, clearError } = useVault();
+    const { handleLogin, handleRegister, loading, error, clearError, pendingMfa, verifyMfa, cancelMfa } = useVault();
     const [mode, setMode] = useState('login');
     const [username, setUsername] = useState('');
     const [password, setPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
     const [registerSuccess, setRegisterSuccess] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
-    const [passwordTouched, setPasswordTouched] = useState(false);
+    const [code, setCode] = useState('');
 
-    const metRequirements = useMemo(
-        () => REQUIREMENTS.filter(r => r.test(password)).length,
-        [password]
-    );
+    const isRegister = mode === 'register';
+    const metRequirements = useMemo(() => countMet(password), [password]);
+    const passwordsMatch = password === confirmPassword;
+    const canSubmit = !loading && (!isRegister || (metRequirements === REQUIREMENTS.length && passwordsMatch));
+    const strengthPct = (metRequirements / REQUIREMENTS.length) * 100;
+    const strengthColor = metRequirements <= 2 ? 'var(--error)' : metRequirements <= 4 ? 'var(--warning)' : 'var(--success)';
 
     function switchMode(newMode) {
         setMode(newMode);
         setUsername('');
         setPassword('');
         setConfirmPassword('');
-        setPasswordTouched(false);
         setRegisterSuccess(false);
         clearError();
     }
@@ -68,151 +35,171 @@ export default function Auth() {
         e.preventDefault();
         setRegisterSuccess(false);
 
-        if (mode === 'register') {
-            if (password !== confirmPassword) {
-                alert('Las contraseñas no coinciden');
-                return;
-            }
+        if (isRegister) {
+            if (!passwordsMatch) return;
             try {
                 await handleRegister(username, password);
                 setRegisterSuccess(true);
                 setMode('login');
                 setPassword('');
                 setConfirmPassword('');
-                setPasswordTouched(false);
             } catch { /* error ya está en el contexto */ }
         } else {
             try {
                 await handleLogin(username, password);
+                setCode('');
             } catch { /* error ya está en el contexto */ }
         }
     }
 
+    async function handleVerify(e) {
+        e.preventDefault();
+        try {
+            await verifyMfa(code);
+        } catch {
+            setCode('');
+        }
+    }
+
+    function handleCancelMfa() {
+        cancelMfa();
+        setPassword('');
+        setCode('');
+    }
+
+    // --- Paso 2: verificación en dos pasos ---
+    if (pendingMfa) {
+        return (
+            <div className="auth-page">
+                <div className="auth-card" key="mfa">
+                    {loading && <div className="progress-bar" />}
+                    <div className="auth-left">
+                        <div className="brand-mark"><ShieldCheckIcon size={24} /></div>
+                        <h1 className="auth-title">Verificación en dos pasos</h1>
+                        <p className="auth-subtitle">
+                            Abre tu app autenticadora e ingresa el código de 6 dígitos de <strong>{APP_NAME}</strong>.
+                        </p>
+                        <div className="account-chip">
+                            <span className="account-chip-avatar">{pendingMfa.user.charAt(0).toUpperCase()}</span>
+                            {pendingMfa.user}
+                        </div>
+                    </div>
+
+                    <form className="auth-right" onSubmit={handleVerify}>
+                        {error && <div className="notice error"><AlertIcon size={16} /> {error}</div>}
+                        <label className="field-label" htmlFor="mfa-code">Código de verificación</label>
+                        <CodeInput id="mfa-code" value={code} onChange={setCode} autoFocus invalid={!!error} />
+                        <p className="helper-text">El código cambia cada 30 segundos.</p>
+                        <div className="auth-actions">
+                            <button type="button" className="btn btn-text" onClick={handleCancelMfa}>Cancelar</button>
+                            <button type="submit" className="btn btn-filled" disabled={loading || code.length !== 6}>
+                                {loading ? 'Verificando…' : 'Verificar'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+                <footer className="auth-footer"><ShieldCheckIcon size={15} /> Cifrado seguro</footer>
+            </div>
+        );
+    }
+
+    // --- Paso 1: usuario y contraseña ---
     return (
-        <div className="auth-centered">
-            <div className="auth-card">
-                <div className="auth-card-brand">
-                    <div className="auth-pitch-mark"><LockIcon /></div>
-                    <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 18 }}>Bóveda</span>
+        <div className="auth-page">
+            <div className="auth-card" key={mode}>
+                {loading && <div className="progress-bar" />}
+
+                <div className="auth-left">
+                    <div className="brand-mark"><LockIcon size={22} stroke={2.2} /></div>
+                    <h1 className="auth-title">{isRegister ? 'Crear una cuenta' : 'Iniciar sesión'}</h1>
+                    <p className="auth-subtitle">
+                        {isRegister
+                            ? 'Elige un usuario y una contraseña maestra segura. Si la olvidas, nadie podrá recuperarla.'
+                            : `Usa tu cuenta de ${APP_NAME}`}
+                    </p>
                 </div>
 
-                <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 22, margin: '0 0 6px', letterSpacing: '-0.01em', textAlign: 'center' }}>
-                    {mode === 'login' ? 'Inicia sesión' : 'Crea tu cuenta'}
-                </h1>
-                <p className="text-muted" style={{ fontSize: 13.5, margin: '0 0 26px', textAlign: 'center' }}>
-                    {mode === 'login'
-                        ? 'Ingresa tu usuario y contraseña maestra.'
-                        : 'Elige una contraseña maestra fuerte.'}
-                </p>
+                <form className="auth-right" onSubmit={handleSubmit}>
+                    {registerSuccess && (
+                        <div className="notice success"><CheckIcon size={16} /> Cuenta creada. Ya puedes iniciar sesión.</div>
+                    )}
+                    {error && (
+                        <div className="notice error"><AlertIcon size={16} /> {error}</div>
+                    )}
 
-                {registerSuccess && (
-                    <div style={{ padding: 12, backgroundColor: 'var(--success-soft)', color: 'var(--success)', borderRadius: 'var(--radius-md)', marginBottom: 18, fontSize: 13.5 }}>
-                        Cuenta creada. Ya puedes iniciar sesión.
-                    </div>
-                )}
-                {error && (
-                    <div style={{ padding: 12, backgroundColor: 'var(--danger-soft)', color: 'var(--danger)', borderRadius: 'var(--radius-md)', marginBottom: 18, fontSize: 13.5 }}>
-                        {error}
-                    </div>
-                )}
+                    <TextField
+                        id="auth-user"
+                        label="Usuario"
+                        value={username}
+                        onChange={(e) => setUsername(e.target.value)}
+                        autoComplete="username"
+                        autoFocus
+                        required
+                    />
 
-                <form onSubmit={handleSubmit} className="flex-col">
-                    <div>
-                        <label className="text-muted" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>Usuario</label>
-                        <input
-                            className="cyber-input"
-                            type="text"
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            autoComplete="username"
+                    <TextField
+                        id="auth-pass"
+                        label={isRegister ? 'Contraseña maestra' : 'Ingresa tu contraseña'}
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete={isRegister ? 'new-password' : 'current-password'}
+                        required
+                    />
+
+                    {isRegister && password && (
+                        <div className="requirements">
+                            <div className="linear-meter">
+                                <div style={{ width: `${strengthPct}%`, background: strengthColor }} />
+                            </div>
+                            {REQUIREMENTS.map(req => {
+                                const met = req.test(password);
+                                return (
+                                    <div key={req.id} className={`requirement ${met ? 'met' : ''}`}>
+                                        <span className="requirement-icon">{met ? <CheckIcon size={14} /> : <span className="dot" />}</span>
+                                        {req.label}
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
+
+                    {isRegister && (
+                        <TextField
+                            id="auth-confirm"
+                            label="Confirmar contraseña"
+                            type={showPassword ? 'text' : 'password'}
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            autoComplete="new-password"
+                            invalid={confirmPassword && !passwordsMatch}
                             required
                         />
-                    </div>
-
-                    <div>
-                        <label className="text-muted" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>Contraseña maestra</label>
-                        <div style={{ position: 'relative' }}>
-                            <input
-                                className="cyber-input"
-                                type={showPassword ? 'text' : 'password'}
-                                value={password}
-                                onChange={(e) => setPassword(e.target.value)}
-                                onFocus={() => setPasswordTouched(true)}
-                                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                                required
-                                style={{ paddingRight: 42 }}
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setShowPassword(!showPassword)}
-                                style={{ position: 'absolute', right: 6, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', display: 'flex', padding: 8 }}
-                                title={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                                aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-                            >
-                                <EyeIcon closed={showPassword} />
-                            </button>
-                        </div>
-
-                        {mode === 'register' && passwordTouched && (
-                            <div className="requirement-list">
-                                {REQUIREMENTS.map(req => {
-                                    const met = req.test(password);
-                                    return (
-                                        <div key={req.id} className={`requirement-item ${met ? 'met' : ''}`}>
-                                            <span className="requirement-mark">{met ? <CheckIcon /> : <DotIcon />}</span>
-                                            {req.label}
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        )}
-                    </div>
-
-                    {mode === 'register' && (
-                        <div>
-                            <label className="text-muted" style={{ display: 'block', marginBottom: 6, fontSize: 13 }}>Confirmar contraseña</label>
-                            <input
-                                className="cyber-input"
-                                type={showPassword ? 'text' : 'password'}
-                                value={confirmPassword}
-                                onChange={(e) => setConfirmPassword(e.target.value)}
-                                autoComplete="new-password"
-                                required
-                            />
-                            {confirmPassword && (
-                                <div style={{ fontSize: 12, marginTop: 6, color: confirmPassword === password ? 'var(--success)' : 'var(--danger)', fontWeight: 600 }}>
-                                    {confirmPassword === password ? 'Las contraseñas coinciden' : 'Las contraseñas no coinciden'}
-                                </div>
-                            )}
-                        </div>
+                    )}
+                    {isRegister && confirmPassword && !passwordsMatch && (
+                        <div className="helper-text error">Las contraseñas no coinciden</div>
                     )}
 
-                    <button
-                        type="submit"
-                        className="cyber-button"
-                        disabled={loading || (mode === 'register' && metRequirements < REQUIREMENTS.length)}
-                        style={{ marginTop: 8, padding: '12px 20px' }}
-                    >
-                        {loading ? 'Procesando…' : (mode === 'login' ? 'Entrar' : 'Crear cuenta')}
-                    </button>
+                    <label className="checkbox-row">
+                        <input type="checkbox" checked={showPassword} onChange={(e) => setShowPassword(e.target.checked)} />
+                        Mostrar contraseña
+                    </label>
+
+                    <div className="auth-actions">
+                        <button type="button" className="btn btn-text" onClick={() => switchMode(isRegister ? 'login' : 'register')}>
+                            {isRegister ? 'Ya tengo cuenta' : 'Crear cuenta'}
+                        </button>
+                        <button type="submit" className="btn btn-filled" disabled={!canSubmit}>
+                            {loading ? (isRegister ? 'Creando…' : 'Descifrando…') : (isRegister ? 'Crear' : 'Siguiente')}
+                        </button>
+                    </div>
                 </form>
-
-                <div style={{ marginTop: 22, textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13.5 }}>
-                    {mode === 'login' ? (
-                        <>¿No tienes cuenta?{' '}
-                            <button onClick={() => switchMode('register')} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 600, fontSize: 'inherit' }}>
-                                Regístrate
-                            </button>
-                        </>
-                    ) : (
-                        <>¿Ya tienes cuenta?{' '}
-                            <button onClick={() => switchMode('login')} style={{ background: 'none', border: 'none', color: 'var(--accent)', cursor: 'pointer', fontWeight: 600, fontSize: 'inherit' }}>
-                                Inicia sesión
-                            </button>
-                        </>
-                    )}
-                </div>
             </div>
+
+            <footer className="auth-footer">
+                <ShieldCheckIcon size={15} />
+                Cifrado seguro
+            </footer>
         </div>
     );
 }

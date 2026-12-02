@@ -58,3 +58,23 @@ export async function putBlob(token, blobCifrado, nonce) {
     if (!res.ok) throw new Error("Error al guardar la bóveda");
     return res.json();
 }
+
+// --- Cambio de contraseña maestra (SIMULADO) ---
+// El backend todavía no tiene esta ruta. Cuando exista, reemplazar el cuerpo por:
+//
+//   const res = await fetch(`${API_URL}/change-password`, {
+//       method: "POST",
+//       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+//       body: JSON.stringify(payload)
+//   });
+//   if (!res.ok) throw new Error((await res.json()).error || "Error al cambiar la contraseña");
+//   return { simulated: false };
+//
+// payload = { current_password_hash, new_password_hash, new_salt, blob_cifrado, nonce }
+// El servidor debe verificar current_password_hash y guardar los 4 campos nuevos
+// en una sola operación (atómica), para que la bóveda nunca quede inconsistente.
+// eslint-disable-next-line no-unused-vars
+export async function changePassword(token, payload) {
+    await new Promise(r => setTimeout(r, 600));
+    return { simulated: true };
+}

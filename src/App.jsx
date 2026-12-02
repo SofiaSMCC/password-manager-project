@@ -44,13 +44,7 @@ function App() {
         }
     }, [token, resetTimer]);
 
-    if (!token) {
-        return (
-            <div className="auth-shell">
-                <Auth />
-            </div>
-        );
-    }
+    if (!token) return <Auth />;
 
     return <Vault />;
 }

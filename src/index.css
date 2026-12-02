@@ -1,75 +1,106 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Roboto+Mono:wght@400;500&display=swap');
 
+/* Paleta inspirada en Material Design 3 — tema claro */
 :root {
-  --bg-primary: #0b0d0f;
-  --bg-sidebar: #101317;
-  --bg-card: #15181c;
-  --bg-hover: #1c2024;
-  --bg-input: #1a1e22;
+  color-scheme: light;
 
-  --accent: #5eead4;
-  --accent-hover: #45d6bd;
-  --accent-soft: rgba(94, 234, 212, 0.12);
-  --accent-border: rgba(94, 234, 212, 0.35);
+  --bg: #f8fafd;
+  --surface: #ffffff;
+  --surface-container: #f0f4f9;
+  --surface-container-high: #e9eef6;
+  --state-hover: rgba(31, 31, 31, 0.06);
+  --state-press: rgba(31, 31, 31, 0.1);
 
-  --text-primary: #edf1f2;
-  --text-secondary: #8b93a0;
-  --text-tertiary: #5c636e;
+  --primary: #0b57d0;
+  --on-primary: #ffffff;
+  --primary-container: #d3e3fd;
+  --on-primary-container: #041e49;
+  --primary-hover: rgba(11, 87, 208, 0.08);
 
-  --border: #23272b;
-  --border-strong: #2f353a;
+  --text: #1f1f1f;
+  --text-secondary: #444746;
+  --outline: #747775;
+  --outline-variant: #c4c7c5;
+  --divider: #e1e3e1;
 
-  --danger: #ff6b6b;
-  --danger-soft: rgba(255, 107, 107, 0.12);
-  --warning: #ffc168;
-  --warning-soft: rgba(255, 193, 104, 0.12);
-  --success: #4ade80;
-  --success-soft: rgba(74, 222, 128, 0.12);
+  --error: #b3261e;
+  --error-container: #f9dedc;
+  --error-hover: rgba(179, 38, 30, 0.08);
+  --warning: #9a6700;
+  --warning-container: #ffefc7;
+  --success: #146c2e;
+  --success-container: #c4eed0;
 
-  --font-display: 'Sora', 'Inter', system-ui, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, 'Fira Code', monospace;
+  --inverse-surface: #303030;
+  --inverse-text: #f2f2f2;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --font: 'Google Sans', 'Roboto', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Roboto Mono', ui-monospace, 'Cascadia Code', monospace;
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3), 0 1px 3px 1px rgba(0, 0, 0, 0.15);
+  --shadow-3: 0 4px 8px 3px rgba(0, 0, 0, 0.15), 0 1px 3px rgba(0, 0, 0, 0.3);
 }
+
+/* Tema oscuro automático según el sistema */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --bg: #131314;
+    --surface: #1e1f20;
+    --surface-container: #282a2c;
+    --surface-container-high: #333537;
+    --state-hover: rgba(227, 227, 227, 0.08);
+    --state-press: rgba(227, 227, 227, 0.12);
+
+    --primary: #a8c7fa;
+    --on-primary: #062e6f;
+    --primary-container: #0842a0;
+    --on-primary-container: #d3e3fd;
+    --primary-hover: rgba(168, 199, 250, 0.1);
+
+    --text: #e3e3e3;
+    --text-secondary: #c4c7c5;
+    --outline: #8e918f;
+    --outline-variant: #444746;
+    --divider: #333537;
+
+    --error: #f2b8b5;
+    --error-container: #601410;
+    --error-hover: rgba(242, 184, 181, 0.1);
+    --warning: #f8c146;
+    --warning-container: #4a3500;
+    --success: #6dd58c;
+    --success-container: #0f5223;
+
+    --inverse-surface: #e3e3e3;
+    --inverse-text: #1f1f1f;
+
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 1px 3px 1px rgba(0, 0, 0, 0.3);
+    --shadow-3: 0 4px 8px 3px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.5);
+  }
+}
+
+html, body, #root { min-height: 100%; }
 
 body {
   margin: 0;
-  font-family: var(--font-sans);
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
-input, button, select {
-  font-family: inherit;
-}
+input, button, select, textarea { font-family: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
-}
-
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 4px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-tertiary);
 }
